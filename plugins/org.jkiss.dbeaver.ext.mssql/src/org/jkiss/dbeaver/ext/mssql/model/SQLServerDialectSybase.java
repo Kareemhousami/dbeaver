@@ -18,6 +18,7 @@ package org.jkiss.dbeaver.ext.mssql.model;
 
 import org.jkiss.code.NotNull;
 import org.jkiss.dbeaver.ext.mssql.SQLServerConstants;
+import org.jkiss.dbeaver.model.struct.DBSTypedObject;
 
 import java.util.Locale;
 import java.util.Set;
@@ -38,6 +39,18 @@ public class SQLServerDialectSybase extends SQLServerDialectMssql {
             return isSapIQ() || SYSTEM_RELATIONS.contains(name.toLowerCase(Locale.ROOT));
         }
         return SQLServerConstants.SYBASE_SYSTEM_SCHEMA.equals(namespace) && "sysobjects".equals(name);
+    }
+
+    // Sybase has no datetime2, so its parameters do not need the SQL Server datetime conversion
+    @NotNull
+    @Override
+    public String getTypeCastClause(
+        @NotNull DBSTypedObject attribute,
+        @NotNull String expression,
+        boolean isInCondition,
+        boolean exprIsAttrRef
+    ) {
+        return expression;
     }
 
     // It is not supported in older version of Sybase

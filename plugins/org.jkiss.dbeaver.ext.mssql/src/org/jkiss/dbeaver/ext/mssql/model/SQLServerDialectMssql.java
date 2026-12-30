@@ -20,11 +20,15 @@ import org.jkiss.code.NotNull;
 import org.jkiss.dbeaver.ext.mssql.SQLServerConstants;
 import org.jkiss.dbeaver.ext.mssql.SQLServerMessages;
 import org.jkiss.dbeaver.model.DBPDataKind;
+import org.jkiss.dbeaver.model.sql.SQLConstants;
 import org.jkiss.dbeaver.model.sql.SQLDialectFeatures;
+import org.jkiss.dbeaver.model.struct.DBSTypedObject;
 
 import java.util.Set;
 
 public class SQLServerDialectMssql extends SQLServerDialectBase {
+
+    private static final String PARAMETER_MARK = String.valueOf(SQLConstants.DEFAULT_PARAMETER_MARK);
 
     public SQLServerDialectMssql() {
         super("SQLServer", "sqlserver");
@@ -35,6 +39,26 @@ public class SQLServerDialectMssql extends SQLServerDialectBase {
     @Override
     public SQLDialectFeatures getDialectFeatures() {
         return DialectFeatures.INSTANCE;
+    }
+
+    /**
+     * The JDBC driver sends timestamps as datetime2. A datetime value is stored in 1/300 second ticks, so .073 is really .0733333,
+     * and since compatibility level 130 it is not equal to the datetime2 value .0730000. Converting the parameter
+     * back to datetime restores the stored tick.
+     */
+    @NotNull
+    @Override
+    public String getTypeCastClause(
+        @NotNull DBSTypedObject attribute,
+        @NotNull String expression,
+        boolean isInCondition,
+        boolean exprIsAttrRef
+    ) {
+        if (isInCondition && !exprIsAttrRef && PARAMETER_MARK.equals(expression)
+            && SQLServerConstants.TYPE_DATETIME.equalsIgnoreCase(attribute.getTypeName())) {
+            return "CAST(" + expression + " AS " + SQLServerConstants.TYPE_DATETIME + ")";
+        }
+        return super.getTypeCastClause(attribute, expression, isInCondition, exprIsAttrRef);
     }
 
     private static class DialectFeatures extends SQLServerDialectBase.DialectFeatures {
